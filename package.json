@@ -1,0 +1,16 @@
+{
+  "name": "cm-email-tester",
+  "version": "1.0.0",
+  "description": "Campaign Monitor Transactional Email Tester",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.18.2",
+    "nodemailer": "6.9.8"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}

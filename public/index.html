@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CM Transactional Tester</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Epilogue:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f5f3ef;
+      --surface:   #ffffff;
+      --surface2:  #f0ede8;
+      --border:    #ddd9d2;
+      --border2:   #c9c4bc;
+      --ink:       #1a1714;
+      --ink-mid:   #5a5550;
+      --ink-dim:   #9a948c;
+      --accent:    #d4450c;
+      --accent-lt: rgba(212,69,12,0.08);
+      --accent-md: rgba(212,69,12,0.15);
+      --green:     #1a7a4a;
+      --green-lt:  rgba(26,122,74,0.09);
+      --red:       #b91c1c;
+      --red-lt:    rgba(185,28,28,0.09);
+      --blue:      #1d4ed8;
+      --blue-lt:   rgba(29,78,216,0.08);
+      --yellow:    #92400e;
+      --yellow-lt: rgba(146,64,14,0.08);
+      --mono:      'DM Mono', monospace;
+      --sans:      'Epilogue', sans-serif;
+      --radius:    10px;
+      --shadow:    0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.05);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      background: var(--ink);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar-logo {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .topbar-logo svg { display: block; }
+    .topbar-name {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+    .topbar-name span { color: var(--accent); }
+    .topbar-badge {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 4px;
+      padding: 2px 7px;
+    }
+
+    /* ── Layout ── */
+    .page {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 36px 24px 0;
+    }
+
+    /* ── Page header ── */
+    .page-header { margin-bottom: 28px; animation: fadeDown 0.4s ease both; }
+    .page-header h1 {
+      font-family: var(--sans);
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .page-header p {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--ink-mid);
+      line-height: 1.6;
+    }
+
+    /* ── Mode tabs ── */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+      animation: fadeDown 0.4s ease both 0.05s;
+    }
+    .mode-tab {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .mode-tab::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.2s;
+    }
+    .mode-tab.active {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .mode-tab.active::before { transform: scaleX(1); }
+    .mode-tab:hover:not(.active) { border-color: var(--border2); }
+
+    .mode-tab-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+    .mode-tab[data-mode="classic"] .mode-tab-icon { background: var(--accent-lt); color: var(--accent); }
+    .mode-tab[data-mode="smart"] .mode-tab-icon { background: var(--blue-lt); color: var(--blue); }
+    .mode-tab[data-mode="smtp"] .mode-tab-icon { background: var(--yellow-lt); color: var(--yellow); }
+
+    .mode-tab-title {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    .mode-tab-desc {
+      font-size: 11px;
+      color: var(--ink-dim);
+      line-height: 1.4;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: fadeUp 0.35s ease both 0.1s;
+    }
+
+    .card-section {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-section:last-child { border-bottom: none; }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Fields ── */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media(max-width: 560px) { .row2, .row3 { grid-template-columns: 1fr; } }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+      margin-bottom: 6px;
+    }
+    label .req { color: var(--accent); margin-left: 2px; }
+    label .opt {
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink-dim);
+      margin-left: 4px;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"],
+    input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-lt);
+      background: #fff;
+    }
+    input::placeholder, textarea::placeholder { color: var(--ink-dim); font-size: 12px; }
+    input.err { border-color: var(--red) !important; box-shadow: 0 0 0 3px var(--red-lt) !important; }
+
+    .input-with-btn { display: flex; gap: 8px; }
+    .input-with-btn input { flex: 1; }
+
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 42px; }
+    .pw-toggle {
+      position: absolute;
+      right: 10px; top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-dim);
+      display: flex;
+      align-items: center;
+      padding: 2px;
+      transition: color 0.15s;
+    }
+    .pw-toggle:hover { color: var(--accent); }
+
+    select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a948c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+
+    textarea { resize: vertical; min-height: 100px; line-height: 1.55; }
+
+    /* content tabs */
+    .content-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+    .ctab {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-dim);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ctab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .ctab:hover:not(.active) { border-color: var(--border2); color: var(--ink-mid); }
+    .ctab-pane { display: none; }
+    .ctab-pane.active { display: block; }
+
+    /* toggles */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media(max-width:560px) { .toggle-grid { grid-template-columns: 1fr 1fr; } }
+
+    .toggle-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .toggle-card:has(input:checked) { border-color: var(--border2); background: var(--surface2); }
+    .toggle-card-label { font-size: 12px; color: var(--ink-mid); }
+    .toggle-card-label small { display: block; font-size: 10px; color: var(--ink-dim); margin-top: 1px; }
+
+    .toggle {
+      position: relative;
+      width: 36px; height: 20px;
+      flex-shrink: 0; cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .tslider {
+      position: absolute; inset: 0;
+      background: var(--border2);
+      border-radius: 99px;
+      transition: background 0.2s;
+    }
+    .tslider::before {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      top: 4px; left: 4px;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle input:checked + .tslider { background: var(--accent); }
+    .toggle input:checked + .tslider::before { transform: translateX(16px); }
+
+    /* smart email ID fetch area */
+    .smart-id-area { margin-bottom: 14px; }
+    .smart-list {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      margin-top: 8px;
+      display: none;
+    }
+    .smart-list.visible { display: block; }
+    .smart-list-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.12s;
+      font-size: 12px;
+    }
+    .smart-list-item:last-child { border-bottom: none; }
+    .smart-list-item:hover { background: var(--surface2); }
+    .smart-list-item.selected { background: var(--accent-lt); }
+    .smart-item-name { color: var(--ink); font-weight: 500; }
+    .smart-item-id { color: var(--ink-dim); font-size: 11px; font-family: var(--mono); }
+    .smart-item-status {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--green-lt);
+      color: var(--green);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+    .smart-empty {
+      padding: 16px 14px;
+      font-size: 12px;
+      color: var(--ink-dim);
+      text-align: center;
+    }
+
+    /* variables editor */
+    .vars-editor { display: none; }
+    .vars-editor.visible { display: block; }
+    .var-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .var-row:last-child { margin-bottom: 0; }
+    .var-remove {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--ink-dim);
+      transition: all 0.15s;
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+    .var-remove:hover { border-color: var(--red); color: var(--red); }
+    .add-var-btn {
+      background: none;
+      border: 1px dashed var(--border2);
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-dim);
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: all 0.15s;
+      margin-top: 10px;
+    }
+    .add-var-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Endpoint bar ── */
+    .endpoint-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .method-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .method-pill.post { background: var(--accent-lt); color: var(--accent); }
+    .method-pill.smtp { background: var(--yellow-lt); color: var(--yellow); }
+    .endpoint-url { font-size: 11px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Send button ── */
+    .send-btn {
+      width: 100%;
+      padding: 13px 24px;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .send-btn:hover { background: #2d2926; }
+    .send-btn:active { transform: scale(0.99); }
+    .send-btn:disabled { background: var(--border2); color: var(--ink-dim); cursor: not-allowed; }
+
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .is-loading .spinner { display: block; }
+    .is-loading .btn-label { display: none; }
+
+    /* ── Result panel ── */
+    .result-panel {
+      margin-top: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: none;
+      animation: fadeUp 0.25s ease both;
+    }
+    .result-panel.show { display: block; }
+
+    .result-head {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .result-panel.ok  .result-head { background: var(--green-lt); color: var(--green); }
+    .result-panel.err .result-head { background: var(--red-lt);   color: var(--red);   }
+
+    .rdot {
+      width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    }
+    .result-panel.ok  .rdot { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .result-panel.err .rdot { background: var(--red);   box-shadow: 0 0 5px var(--red); }
+
+    .result-body {
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+    .result-body pre {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-mid);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.65;
+    }
+
+    /* ── Payload preview ── */
+    .payload-section {
+      margin-top: 16px;
+      display: none;
+      animation: fadeUp 0.25s ease both;
+    }
+    .payload-section.show { display: block; }
+    .payload-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .payload-label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-dim); }
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-dim);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .copy-btn.ok { border-color: var(--green); color: var(--green); }
+
+    .payload-code {
+      background: var(--ink);
+      border-radius: 8px;
+      padding: 14px 16px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .payload-code pre { font-family: var(--mono); font-size: 12px; color: #c8c0b8; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+
+    /* ── Animations ── */
+    @keyframes fadeDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(6px); }  to { opacity:1; transform:translateY(0); } }
+    @keyframes spin     { to   { transform:rotate(360deg); } }
+
+    /* ── Pane visibility ── */
+    .email-pane { display: none; }
+    .email-pane.active { display: block; }
+
+    /* small helper */
+    .helper-text { font-size: 11px; color: var(--ink-dim); margin-top: 5px; line-height: 1.5; }
+
+    .fetch-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-mid);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .fetch-btn:hover { border-color: var(--border2); color: var(--ink); }
+
+    .info-box {
+      background: var(--blue-lt);
+      border: 1px solid rgba(29,78,216,0.15);
+      border-radius: 7px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--blue);
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    </div>
+    <span class="topbar-name">Campaign Monitor <span>Tester</span></span>
+  </div>
+  <span class="topbar-badge">Support Tool</span>
+</header>
+
+<main class="page">
+
+  <div class="page-header">
+    <h1>Transactional Email Tester</h1>
+    <p>Test all three Campaign Monitor transactional email methods. Credentials are never stored.</p>
+  </div>
+
+  <!-- Mode selector -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="classic">
+      <div class="mode-tab-icon">⚡</div>
+      <div class="mode-tab-title">Classic API</div>
+      <div class="mode-tab-desc">Supply full content via the API</div>
+    </button>
+    <button class="mode-tab" data-mode="smart">
+      <div class="mode-tab-icon">✦</div>
+      <div class="mode-tab-title">Smart Email</div>
+      <div class="mode-tab-desc">Trigger a template defined in CM</div>
+    </button>
+    <button class="mode-tab" data-mode="smtp">
+      <div class="mode-tab-icon">⇄</div>
+      <div class="mode-tab-title">Classic SMTP</div>
+      <div class="mode-tab-desc">Send via SMTP credentials</div>
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PANE: CLASSIC API
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="email-pane active" id="pane-classic">
+    <div class="card">
+
+      <div class="card-section">
+        <div class="section-title">Authentication</div>
+        <div class="row2">
+          <div class="field">
+            <label>API Key <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input type="password" id="c-apikey" placeholder="Your CM API key" spellcheck="false" autocomplete="off"/>
+              <button class="pw-toggle" type="button" onclick="togglePw('c-apikey', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Client ID <span class="opt">optional — agency/account keys only</span></label>
+            <input type="text" id="c-clientid" placeholder="e.g. abc123def456" spellcheck="false"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Recipients</div>
+        <div class="row2">
+          <div class="field">
+            <label>From <span class="req">*</span></label>
+            <input type="text" id="c-from" placeholder='Name <email@domain.com>' spellcheck="false"/>
+          </div>
+          <div class="field">
+            <label>Reply-To <span class="opt">optional</span></label>
+            <input type="text" id="c-replyto" placeholder="reply@domain.com" spellcheck="false"/>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>To <span class="req">*</span></label>
+            <input type="text" id="c-to" placeholder='Name <email@domain.com>' spellcheck="false"/>
+          </div>
+          <div class="field">
+            <label>CC <span class="opt">optional</span></label>
+            <input type="text" id="c-cc" placeholder="cc@domain.com" spellcheck="false"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Content</div>
+        <div class="row2">
+          <div class="field">
+            <label>Subject <span class="req">*</span></label>
+            <input type="text" id="c-subject" placeholder="Email subject line"/>
+          </div>
+          <div class="field">
+            <label>Group <span class="opt">optional — for CM reporting</span></label>
+            <input type="text" id="c-group" placeholder="e.g. Password Reset"/>
+          </div>
+        </div>
+        <div class="content-tabs">
+          <button class="ctab active" data-ctab="c-html">HTML</button>
+          <button class="ctab" data-ctab="c-text">Plain Text</button>
+        </div>
+        <div class="ctab-pane active" id="c-html">
+          <textarea id="c-htmlbody" rows="7" spellcheck="false"><h1>Hello!</h1>
+<p>This is a test transactional email sent via the Campaign Monitor API.</p>
+<p>If you received this, the connection is working correctly.</p></textarea>
+        </div>
+        <div class="ctab-pane" id="c-text">
+          <textarea id="c-textbody" rows="7" placeholder="Plain text version (optional — auto-generated from HTML if omitted)" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Options</div>
+        <div class="toggle-grid">
+          <label class="toggle-card">
+            <div class="toggle-card-label">Track Opens<small>Record email opens</small></div>
+            <label class="toggle"><input type="checkbox" id="c-opens" checked/><span class="tslider"></span></label>
+          </label>
+          <label class="toggle-card">
+            <div class="toggle-card-label">Track Clicks<small>Record link clicks</small></div>
+            <label class="toggle"><input type="checkbox" id="c-clicks" checked/><span class="tslider"></span></label>
+          </label>
+          <label class="toggle-card">
+            <div class="toggle-card-label">Inline CSS<small>Improve client compat.</small></div>
+            <label class="toggle"><input type="checkbox" id="c-inlinecss" checked/><span class="tslider"></span></label>
+          </label>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="endpoint-bar">
+          <span class="method-pill post">POST</span>
+          <span class="endpoint-url">api.createsend.com/api/v3.3/transactional/classicEmail/send</span>
+        </div>
+        <button class="send-btn" id="c-sendbtn" onclick="sendClassic()">
+          <span class="spinner"></span>
+          <span class="btn-label">Send Test Email</span>
+        </button>
+      </div>
+
+    </div>
+    <div class="result-panel" id="c-result">
+      <div class="result-head"><span class="rdot"></span><span class="rtitle"></span></div>
+      <div class="result-body"><pre class="rbody"></pre></div>
+    </div>
+    <div class="payload-section" id="c-payload">
+      <div class="payload-head">
+        <span class="payload-label">Request Payload</span>
+        <button class="copy-btn" onclick="copyPayload('c-payload-code', this)">Copy JSON</button>
+      </div>
+      <div class="payload-code"><pre id="c-payload-code"></pre></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PANE: SMART EMAIL
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="email-pane" id="pane-smart">
+    <div class="card">
+
+      <div class="card-section">
+        <div class="section-title">Authentication</div>
+        <div class="row2">
+          <div class="field">
+            <label>API Key <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input type="password" id="s-apikey" placeholder="Your CM API key" spellcheck="false" autocomplete="off"/>
+              <button class="pw-toggle" type="button" onclick="togglePw('s-apikey', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Client ID <span class="opt">optional — agency/account keys only</span></label>
+            <input type="text" id="s-clientid" placeholder="e.g. abc123def456" spellcheck="false"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Smart Email</div>
+        <div class="info-box">Enter your API key above, then click <strong>Load Smart Emails</strong> to fetch available templates from your account.</div>
+        <div class="smart-id-area">
+          <div class="field">
+            <label>Smart Email ID <span class="req">*</span></label>
+            <div class="input-with-btn">
+              <input type="text" id="s-smartid" placeholder="Select below or paste ID directly" spellcheck="false"/>
+              <button class="fetch-btn" onclick="loadSmartEmails()">Load Smart Emails</button>
+            </div>
+          </div>
+          <div class="smart-list" id="s-smartlist"></div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Recipients</div>
+        <div class="row2">
+          <div class="field">
+            <label>To <span class="req">*</span></label>
+            <input type="text" id="s-to" placeholder='Name <email@domain.com>' spellcheck="false"/>
+          </div>
+          <div class="field">
+            <label>CC <span class="opt">optional</span></label>
+            <input type="text" id="s-cc" placeholder="cc@domain.com" spellcheck="false"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Template Variables <span style="font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-dim);margin-left:4px">optional — key/value pairs merged into the template</span></div>
+        <div id="s-vars-container"></div>
+        <button class="add-var-btn" onclick="addVar()">+ Add Variable</button>
+      </div>
+
+      <div class="card-section">
+        <div class="endpoint-bar">
+          <span class="method-pill post">POST</span>
+          <span class="endpoint-url">api.createsend.com/api/v3.3/transactional/smartEmail/{id}/send</span>
+        </div>
+        <button class="send-btn" id="s-sendbtn" onclick="sendSmart()">
+          <span class="spinner"></span>
+          <span class="btn-label">Send Smart Email</span>
+        </button>
+      </div>
+
+    </div>
+    <div class="result-panel" id="s-result">
+      <div class="result-head"><span class="rdot"></span><span class="rtitle"></span></div>
+      <div class="result-body"><pre class="rbody"></pre></div>
+    </div>
+    <div class="payload-section" id="s-payload">
+      <div class="payload-head">
+        <span class="payload-label">Request Payload</span>
+        <button class="copy-btn" onclick="copyPayload('s-payload-code', this)">Copy JSON</button>
+      </div>
+      <div class="payload-code"><pre id="s-payload-code"></pre></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PANE: CLASSIC SMTP
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="email-pane" id="pane-smtp">
+    <div class="card">
+
+      <div class="card-section">
+        <div class="section-title">SMTP Credentials</div>
+        <div class="info-box">Find your SMTP token in Campaign Monitor under <em>Account → SMTP Settings</em>. The token is used as both the SMTP username and password.</div>
+        <div class="row2">
+          <div class="field">
+            <label>SMTP Token <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input type="password" id="m-token" placeholder="Your CM SMTP token" spellcheck="false" autocomplete="off"/>
+              <button class="pw-toggle" type="button" onclick="togglePw('m-token', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Port</label>
+            <select id="m-port">
+              <option value="587" selected>587 — STARTTLS (recommended)</option>
+              <option value="2525">2525 — STARTTLS (alternative)</option>
+              <option value="465">465 — SSL/TLS</option>
+              <option value="25">25 — STARTTLS</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Recipients</div>
+        <div class="row2">
+          <div class="field">
+            <label>From <span class="req">*</span></label>
+            <input type="text" id="m-from" placeholder='Name <email@domain.com>' spellcheck="false"/>
+          </div>
+          <div class="field">
+            <label>Reply-To <span class="opt">optional</span></label>
+            <input type="text" id="m-replyto" placeholder="reply@domain.com" spellcheck="false"/>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>To <span class="req">*</span></label>
+            <input type="text" id="m-to" placeholder='Name <email@domain.com>' spellcheck="false"/>
+          </div>
+          <div class="field">
+            <label>CC <span class="opt">optional</span></label>
+            <input type="text" id="m-cc" placeholder="cc@domain.com" spellcheck="false"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Content</div>
+        <div class="field">
+          <label>Subject <span class="req">*</span></label>
+          <input type="text" id="m-subject" placeholder="Email subject line"/>
+        </div>
+        <div class="content-tabs">
+          <button class="ctab active" data-ctab="m-html">HTML</button>
+          <button class="ctab" data-ctab="m-text">Plain Text</button>
+        </div>
+        <div class="ctab-pane active" id="m-html">
+          <textarea id="m-htmlbody" rows="7" spellcheck="false"><h1>Hello!</h1>
+<p>This is a test transactional email sent via Campaign Monitor SMTP.</p>
+<p>If you received this, your SMTP credentials are working correctly.</p></textarea>
+        </div>
+        <div class="ctab-pane" id="m-text">
+          <textarea id="m-textbody" rows="7" placeholder="Plain text version (optional)" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Options</div>
+        <div class="field" style="margin-bottom:16px">
+          <label>Group Name <span class="opt">recommended — used for CM reporting</span></label>
+          <input type="text" id="m-group" placeholder="e.g. Password Reset, Order Confirmation"/>
+        </div>
+        <div class="toggle-grid">
+          <label class="toggle-card">
+            <div class="toggle-card-label">Track Opens<small>Insert open tracking beacon</small></div>
+            <label class="toggle"><input type="checkbox" id="m-opens" checked/><span class="tslider"></span></label>
+          </label>
+          <label class="toggle-card">
+            <div class="toggle-card-label">Track Clicks<small>Rewrite links for tracking</small></div>
+            <label class="toggle"><input type="checkbox" id="m-clicks" checked/><span class="tslider"></span></label>
+          </label>
+          <label class="toggle-card">
+            <div class="toggle-card-label">Inline CSS<small>Move CSS inline for clients</small></div>
+            <label class="toggle"><input type="checkbox" id="m-inlinecss" checked/><span class="tslider"></span></label>
+          </label>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="endpoint-bar">
+          <span class="method-pill smtp">SMTP</span>
+          <span class="endpoint-url" id="m-endpoint-url">smtp.api.createsend.com : 587 (STARTTLS)</span>
+        </div>
+        <button class="send-btn" id="m-sendbtn" onclick="sendSmtp()">
+          <span class="spinner"></span>
+          <span class="btn-label">Send via SMTP</span>
+        </button>
+      </div>
+
+    </div>
+    <div class="result-panel" id="m-result">
+      <div class="result-head"><span class="rdot"></span><span class="rtitle"></span></div>
+      <div class="result-body"><pre class="rbody"></pre></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── Mode tabs ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.email-pane').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('pane-' + tab.dataset.mode).classList.add('active');
+  });
+});
+
+// ── Content sub-tabs ─────────────────────────────────────────────────────────
+document.querySelectorAll('.ctab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.closest('.card-section');
+    group.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+    group.querySelectorAll('.ctab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.ctab).classList.add('active');
+  });
+});
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function v(id) { return document.getElementById(id).value.trim(); }
+
+function togglePw(inputId, btn) {
+  const el = document.getElementById(inputId);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.innerHTML = el.type === 'password'
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
+    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+}
+
+function flash(id) {
+  const el = document.getElementById(id);
+  el.classList.add('err');
+  setTimeout(() => el.classList.remove('err'), 2500);
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  loading ? btn.classList.add('is-loading') : btn.classList.remove('is-loading');
+}
+
+function showResult(panelId, ok, title, body) {
+  const panel = document.getElementById(panelId);
+  panel.className = 'result-panel show ' + (ok ? 'ok' : 'err');
+  panel.querySelector('.rtitle').textContent = title;
+  panel.querySelector('.rbody').textContent = body;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showPayload(sectionId, codeId, data) {
+  document.getElementById(sectionId).classList.add('show');
+  document.getElementById(codeId).textContent = JSON.stringify(data, null, 2);
+}
+
+function copyPayload(codeId, btn) {
+  const text = document.getElementById(codeId).textContent;
+  navigator.clipboard.writeText(text);
+  btn.textContent = '✓ Copied!';
+  btn.classList.add('ok');
+  setTimeout(() => { btn.textContent = 'Copy JSON'; btn.classList.remove('ok'); }, 2000);
+}
+
+function formatResult(body) {
+  if (Array.isArray(body)) {
+    return body.map(r => `✓  ${r.Status}  →  ${r.Recipient}\n   MessageID: ${r.MessageID}`).join('\n\n');
+  }
+  if (body && body.Code) return `Error ${body.Code}: ${body.Message}`;
+  return JSON.stringify(body, null, 2);
+}
+
+// ── Classic API ───────────────────────────────────────────────────────────────
+async function sendClassic() {
+  let valid = true;
+  if (!v('c-apikey'))  { flash('c-apikey'); valid = false; }
+  if (!v('c-from'))    { flash('c-from'); valid = false; }
+  if (!v('c-to'))      { flash('c-to'); valid = false; }
+  if (!v('c-subject')) { flash('c-subject'); valid = false; }
+  const html = v('c-htmlbody'), text = v('c-textbody');
+  if (!html && !text)  { flash('c-htmlbody'); valid = false; }
+  if (!valid) return;
+
+  const payload = {
+    Subject: v('c-subject'),
+    From: v('c-from'),
+    To: [v('c-to')],
+    TrackOpens: document.getElementById('c-opens').checked,
+    TrackClicks: document.getElementById('c-clicks').checked,
+    InlineCSS: document.getElementById('c-inlinecss').checked,
+    ConsentToTrack: 'Yes'
+  };
+  if (v('c-replyto')) payload.ReplyTo = v('c-replyto');
+  if (v('c-cc')) payload.CC = [v('c-cc')];
+  if (v('c-group')) payload.Group = v('c-group');
+  if (html) payload.Html = html;
+  if (text) payload.Text = text;
+
+  showPayload('c-payload', 'c-payload-code', payload);
+  setLoading('c-sendbtn', true);
+
+  try {
+    const res = await fetch('/api/send-classic', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: v('c-apikey'), clientId: v('c-clientid'), payload })
+    });
+    const data = await res.json();
+    if (data.error) { showResult('c-result', false, 'Error', data.error); return; }
+    const ok = data.statusCode >= 200 && data.statusCode < 300;
+    showResult('c-result', ok,
+      ok ? `${data.statusCode} — Accepted` : `${data.statusCode} — Failed`,
+      formatResult(data.body)
+    );
+  } catch(e) {
+    showResult('c-result', false, 'Network Error', e.message);
+  } finally {
+    setLoading('c-sendbtn', false);
+  }
+}
+
+// ── Smart Email ───────────────────────────────────────────────────────────────
+let varCount = 0;
+
+function addVar(key = '', value = '') {
+  varCount++;
+  const id = varCount;
+  const container = document.getElementById('s-vars-container');
+  const row = document.createElement('div');
+  row.className = 'var-row';
+  row.id = 'var-' + id;
+  row.innerHTML = `
+    <input type="text" placeholder="Variable name" value="${key}" spellcheck="false" class="var-key"/>
+    <input type="text" placeholder="Value" value="${value}" spellcheck="false" class="var-val"/>
+    <button class="var-remove" onclick="document.getElementById('var-${id}').remove()" title="Remove">×</button>
+  `;
+  container.appendChild(row);
+}
+
+async function loadSmartEmails() {
+  const apiKey = v('s-apikey');
+  const clientId = v('s-clientid');
+  if (!apiKey) { flash('s-apikey'); return; }
+
+  const btn = document.querySelector('#pane-smart .fetch-btn');
+  btn.textContent = 'Loading…';
+  btn.disabled = true;
+
+  const list = document.getElementById('s-smartlist');
+  list.innerHTML = '';
+
+  try {
+    const res = await fetch('/api/list-smart-emails', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey, clientId })
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      list.innerHTML = `<div class="smart-empty">Error: ${data.error}</div>`;
+    } else if (!Array.isArray(data.body) || data.body.length === 0) {
+      list.innerHTML = `<div class="smart-empty">No active smart emails found in this account.</div>`;
+    } else {
+      data.body.forEach(email => {
+        const item = document.createElement('div');
+        item.className = 'smart-list-item';
+        item.innerHTML = `
+          <div>
+            <div class="smart-item-name">${email.Name}</div>
+            <div class="smart-item-id">${email.ID}</div>
+          </div>
+          <span class="smart-item-status">${email.Status}</span>
+        `;
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.smart-list-item').forEach(i => i.classList.remove('selected'));
+          item.classList.add('selected');
+          document.getElementById('s-smartid').value = email.ID;
+        });
+        list.appendChild(item);
+      });
+    }
+    list.classList.add('visible');
+  } catch(e) {
+    list.innerHTML = `<div class="smart-empty">Network error: ${e.message}</div>`;
+    list.classList.add('visible');
+  } finally {
+    btn.textContent = 'Load Smart Emails';
+    btn.disabled = false;
+  }
+}
+
+async function sendSmart() {
+  let valid = true;
+  if (!v('s-apikey'))  { flash('s-apikey'); valid = false; }
+  if (!v('s-smartid')) { flash('s-smartid'); valid = false; }
+  if (!v('s-to'))      { flash('s-to'); valid = false; }
+  if (!valid) return;
+
+  // Collect variables
+  const data = {};
+  document.querySelectorAll('#s-vars-container .var-row').forEach(row => {
+    const k = row.querySelector('.var-key').value.trim();
+    const val = row.querySelector('.var-val').value.trim();
+    if (k) data[k] = val;
+  });
+
+  const payload = {
+    To: [v('s-to')],
+    ConsentToTrack: 'Yes'
+  };
+  if (v('s-cc')) payload.CC = [v('s-cc')];
+  if (Object.keys(data).length > 0) payload.Data = data;
+
+  showPayload('s-payload', 's-payload-code', payload);
+  setLoading('s-sendbtn', true);
+
+  try {
+    const res = await fetch('/api/send-smart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: v('s-apikey'), smartEmailId: v('s-smartid'), payload })
+    });
+    const result = await res.json();
+    if (result.error) { showResult('s-result', false, 'Error', result.error); return; }
+    const ok = result.statusCode >= 200 && result.statusCode < 300;
+    showResult('s-result', ok,
+      ok ? `${result.statusCode} — Accepted` : `${result.statusCode} — Failed`,
+      formatResult(result.body)
+    );
+  } catch(e) {
+    showResult('s-result', false, 'Network Error', e.message);
+  } finally {
+    setLoading('s-sendbtn', false);
+  }
+}
+
+// ── Classic SMTP ──────────────────────────────────────────────────────────────
+async function sendSmtp() {
+  let valid = true;
+  if (!v('m-token'))   { flash('m-token'); valid = false; }
+  if (!v('m-from'))    { flash('m-from'); valid = false; }
+  if (!v('m-to'))      { flash('m-to'); valid = false; }
+  if (!v('m-subject')) { flash('m-subject'); valid = false; }
+  const html = v('m-htmlbody'), text = v('m-textbody');
+  if (!html && !text)  { flash('m-htmlbody'); valid = false; }
+  if (!valid) return;
+
+  setLoading('m-sendbtn', true);
+
+  const port = document.getElementById('m-port').value;
+  const portLabel = port === '465' ? 'SSL/TLS' : 'STARTTLS';
+  document.getElementById('m-endpoint-url').textContent =
+    `smtp.api.createsend.com : ${port} (${portLabel})`;
+
+  try {
+    const res = await fetch('/api/send-smtp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        smtpToken:   v('m-token'),
+        port:        parseInt(port, 10),
+        from:        v('m-from'),
+        to:          v('m-to'),
+        cc:          v('m-cc'),
+        subject:     v('m-subject'),
+        htmlBody:    html,
+        textBody:    text,
+        groupName:   v('m-group'),
+        trackOpens:  document.getElementById('m-opens').checked,
+        trackClicks: document.getElementById('m-clicks').checked,
+        inlineCSS:   document.getElementById('m-inlinecss').checked
+      })
+    });
+    const data = await res.json();
+    if (data.error) { showResult('m-result', false, 'SMTP Error', data.error); return; }
+    const ok = data.statusCode === 200;
+    let msg = ok
+      ? `✓ Delivered\n\nAccepted: ${(data.body.accepted || []).join(', ')}\nMessage ID: ${data.body.messageId}\nServer: ${data.body.response}`
+      : JSON.stringify(data.body, null, 2);
+    showResult('m-result', ok, ok ? '250 — Message Accepted' : 'Delivery Failed', msg);
+  } catch(e) {
+    showResult('m-result', false, 'Network Error', e.message);
+  } finally {
+    setLoading('m-sendbtn', false);
+  }
+}
+</script>
+</body>
+</html>
